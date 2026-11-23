@@ -2,6 +2,8 @@
 
 import Tables from "./tables/tables.js";
 
+$('#clients-div').hide();
+
 $.get("controller/getDroitJson.php", function(data){
     const json = JSON.parse(data);
     const paramtext = json.paramtext;
@@ -286,3 +288,19 @@ for(let tiles of ['.facturation', '.tarifs', '.reporting']) {
     });
 
 }
+
+
+$('.clients-list').on('click', function () {
+    $('#index-canevas').hide();
+    $('#clients-content').html("Veuillez patienter...");
+    $('#clients-div').show();
+    $.post("controller/getClientsList.php", function (data) {
+        $('#clients-content').html(data);
+    });
+} );
+
+$('#clients-close').on('click', function () {
+    $('#index-canevas').show();
+    $('#clients-div').hide();
+    $('#clients-content').html("");
+} );

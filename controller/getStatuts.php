@@ -54,7 +54,6 @@ if(isset($_POST['plate']) && isset($_POST['mode']) && isset($_POST['from']) && i
         }
     }
     if(count($orders) > 0) {
-        $cmd = "curl -H 'X-API-KEY: " . NEXUS_KEY . "' " . NEXUS_ORDERS . "?%24filter=";
         $first = true;
         $filter = "";
         foreach($orders as $orderInt=>$data) {
@@ -78,14 +77,27 @@ if(isset($_POST['plate']) && isset($_POST['mode']) && isset($_POST['from']) && i
             }
             $filter = "%28" . $filter . "%29%20and%20" . $app . $fin;
         }
-        $res = shell_exec($cmd.$filter);
 
-        if(!is_null($res)) {
+        $curl = curl_init();
+        $headers = ["X-API-KEY: " . NEXUS_KEY];
+        curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
+
+        curl_setopt($curl, CURLOPT_URL, NEXUS_ORDERS . "?%24filter=" . $filter);
+        curl_setopt($curl, CURLOPT_RETURNTRANSFER, 1);
+        $res = curl_exec($curl);
+        echo $res;
+        curl_close($curl);
+
+        $error = curl_error($curl);
+
+
+        if(empty($error)) {
             $result = json_decode($res, true);
             if(is_array($result) && array_key_exists("value", $result)) {
                 foreach($result["value"] as $value) {
                     $o = intval($value["SalesOrder"]);
-                    $msg = $messageSap->getMessage($value["SalesDocApprovalStatus"], $value["OverallOrdReltdBillgStatus"], $value["Fistatu"]);
+                    $send = 0;
+                    $msg = $messageSap->getMessage($value["SalesDocApprovalStatus"], $value["OverallOrdReltdBillgStatus"], $value["Fistatu"], $send);
                     if(empty($msg)) {
                         $msg = 'Statut problématique : "' . $value["SalesDocApprovalStatus"] . ' : ' . $value["SalesDocApprovalStatusTxt"] . '" :  + "' . $value["OverallOrdReltdBillgStatus"] . ' : '  . $value["OverallOrdReltdBillgStatusTxt"] . '" + "' . $value["Fistatu"] . ' : '  . $value["FistatuTxt"] . '"';
                     }
@@ -134,18 +146,3 @@ if(isset($_POST['plate']) && isset($_POST['mode']) && isset($_POST['from']) && i
     }
 }
 echo $txt;
-
-
-function getStatut($order)
-{
-    $cmd = "curl -H 'X-API-KEY: " . NEXUS_KEY . "' " . NEXUS_ORDERS . "?%24filter=SalesOrder%20eq%20%27" . $order . "%27";
-    $res = shell_exec($cmd);
-
-    if(!is_null($res)) {
-        $result = json_decode($res, true);
-        if(array_key_exists("value", $result)) {
-            return $result["value"];
-        }
-    }
-    return "";
-}

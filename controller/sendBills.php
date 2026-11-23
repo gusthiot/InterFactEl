@@ -314,6 +314,19 @@ function send(string $data, string $dir, string $mode): array
             if($result["status"] == "SUCCESS") {
                 $return["salesOrder"] = $result["salesOrder"];
             }
+            elseif($result["status"] == "PARTIAL SUCCESS") {
+                if(array_key_exists("attachments", $result)) {
+                    $return["errorMessage"] = "Attachments error : ";
+                    foreach($result["attachments"] as $attachment) {
+                        if($attachment["status"] != "CREATED") {
+                            $return["errorMessage"] .= json_encode($attachment);
+                        }
+                    }
+                }
+                else {
+                    $return["errorMessage"] = "No error message for PARTIAL SUCCESS ?";
+                }
+            }
             else {
                 if(array_key_exists("salesOrderErrors", $result)) {
                     if(array_key_exists("message", $result["salesOrderErrors"])) {
@@ -329,17 +342,7 @@ function send(string $data, string $dir, string $mode): array
                     }
                 }
                 else {
-                    if(array_key_exists("attachments", $result)) {
-                        $return["errorMessage"] = "Attachments error : ";
-                        foreach($result["attachments"] as $attachment) {
-                            if($attachment["status"] != "CREATED") {
-                                $return["errorMessage"] .= json_encode($attachment);
-                            }
-                        }
-                    }
-                    else {
-                        $return["errorMessage"] = "No error message ?";
-                    }
+                    $return["errorMessage"] = "No error message for " . $result["status"] . " ?";
                 }
             }
         }

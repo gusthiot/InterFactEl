@@ -33,21 +33,25 @@ class MessageSap extends Csv
             if(!array_key_exists($line[1], $this->messages[$line[0]])) {
                 $this->messages[$line[0]][$line[1]] = [];
             }
-            $this->messages[$line[0]][$line[1]][$line[2]] = $line[3];
+            $this->messages[$line[0]][$line[1]][$line[2]] = [$line[3], $line[4]];
         }
     }
 
     /**
      * Gets message
      *
+     * @param string $n_app approbation status
+     * @param string $n_ord order status
+     * @param string $n_fin financial status
+     * @param int $mode send mode (facturation = 0, pré-saisie = 1)
      * @return string
      */
-    function getMessage(string $n_app, string $n_ord, string $n_fin): string
+    function getMessage(string $n_app, string $n_ord, string $n_fin, int $mode): string
     {
         if(array_key_exists($n_app, $this->messages)) {
             if(array_key_exists($n_ord, $this->messages[$n_app])) {
                 if(array_key_exists($n_fin, $this->messages[$n_app][$n_ord])) {
-                    return $this->messages[$n_app][$n_ord][$n_fin];
+                    return $this->messages[$n_app][$n_ord][$n_fin][$mode];
                 }
             }
         }

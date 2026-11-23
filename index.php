@@ -322,6 +322,7 @@ asort($orders);
                     <div id="tools-bloc">
                         <div class="tiles">
                             <?php
+                                echo tile("clients-list", "<p>Liste SAP <br /> des clients </p>", "users");
                                 $action = '<form action="controller/viewTicket.php" method="post" id="form-view" enctype="multipart/form-data" >
                                             <input type="file" name="zip_file" id="zip-view" accept=".zip">
                                         </form>';
@@ -335,6 +336,12 @@ asort($orders);
                         </div>
                     </div>
                 </div>
+            </div>
+            <div class="text-center">
+                <div id="clients-div" class="center-tile">
+                    <div id="clients-close" class="tile tight-tile">Fermer la liste SAP des clients</div>
+                </div>
+                <div id="clients-content"></div>
             </div>
             <?php include('includes/tableurModals.inc'); ?>
         </div>
