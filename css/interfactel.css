@@ -460,6 +460,16 @@ input[type="file"] {
   max-width: 80%;
 }
 
+table.clients-sap .clickable:hover {
+  cursor: pointer;
+  font-weight: bold;
+}
+
+#client-modal-body {
+  text-align: left;
+  margin-left: 20px;
+}
+
 /** facturation **/
 
 #display {

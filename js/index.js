@@ -245,7 +245,6 @@ for(let bloc of ['supervision', 'gestion', 'tools']) {
             $('#'+bloc+'-icon').attr('xlink:href', "#plus");
         }
     });
-
 }
 
 for(let tiles of ['.facturation', '.tarifs', '.reporting']) {
@@ -286,21 +285,68 @@ for(let tiles of ['.facturation', '.tarifs', '.reporting']) {
             });
         }
     });
-
 }
 
-
+let clients = {};
 $('.clients-list').on('click', function () {
     $('#index-canevas').hide();
     $('#clients-content').html("Veuillez patienter...");
     $('#clients-div').show();
     $.post("controller/getClientsList.php", function (data) {
-        $('#clients-content').html(data);
+        const json = JSON.parse(data);
+        $('#clients-content').html(json.table);
+        clients = json.clients;
     });
-} );
+});
 
 $('#clients-close').on('click', function () {
     $('#index-canevas').show();
     $('#clients-div').hide();
     $('#clients-content').html("");
-} );
+});
+
+
+$(document).on("input", "#clients-filter", function () {
+    const lines = $('.values');
+    for(let numRow = 0; numRow < lines.length; numRow++) {
+        const cells = $(lines[numRow]).find('.cell');
+        let show = false;
+        for(let cell of cells) {
+            if($(cell).text().toLowerCase().indexOf($(this).val().toLowerCase()) !== -1) {
+                show = true;
+                break;
+            }
+        }
+        if(show) {
+            $(lines[numRow]).css("display", "");
+        }
+        else {
+            $(lines[numRow]).hide();
+        }
+
+
+    }
+});
+
+$(document).on("click", ".clients-sap .clickable", function () {
+    const key = $(this).data('key');
+    const client = JSON.parse(clients[key]);
+    let display = "";
+    for(let data in client) {
+        display += '"' + data + '" : "' + client[data] + '"<br />';
+    }
+    console.log(display);
+    $('#client-modal-body').html(display);
+    $('#client-modal').addClass("show");
+    $('#client-modal').show();
+});
+
+$(document).on("click", ".client-modal-close", () => {
+    $('#client-modal').removeClass("show");
+    $('#client-modal').hide();
+});
+
+$(document).on("click", "#client-modal-close", () => {
+    $('#client-modal').removeClass("show");
+    $('#client-modal').hide();
+});

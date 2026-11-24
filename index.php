@@ -342,6 +342,24 @@ asort($orders);
                     <div id="clients-close" class="tile tight-tile">Fermer la liste SAP des clients</div>
                 </div>
                 <div id="clients-content"></div>
+                <div class="modal fade" id="client-modal" tabindex="-1" role="dialog" aria-labelledby="client-modal-title" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered" id="client-modal-dialog" role="document">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="client-modal-title">Données SAP client</h5>
+                                    <button type="button" class="client-modal-close" aria-label="Close">
+                                        <span aria-hidden="true">&times;</span>
+                                    </button>
+                            </div>
+                            <div class="modal-body" id="client-modal-body">
+                                Client
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn" id="client-modal-close">Fermer</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
             <?php include('includes/tableurModals.inc'); ?>
         </div>

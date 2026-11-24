@@ -61,35 +61,33 @@ if(isset($_POST['plate']) && isset($_POST['mode']) && isset($_POST['from']) && i
                 $first = false;
             }
             else {
-                $filter .= "%20or%20";
+                $filter .= " or ";
             }
-            $filter .= "SalesOrder%20eq%20%27" . $data["order"] . "%27";
+            $filter .= "SalesOrder eq '" . $data["order"] . "'";
         }
         if(in_array($mode,["en-cours", "refusees", "non-payees"])) {
-            $fin = "%20and%20Fistatu%20ne%20%271%27";
-            $app = "SalesDocApprovalStatus%20ne%20%27C%27";
+            $fin = " and Fistatu ne '1'";
+            $app = "SalesDocApprovalStatus ne 'C'";
             if($mode == "refusees") {
                 $fin = "";
-                $app = "SalesDocApprovalStatus%20eq%20%27C%27";
+                $app = "SalesDocApprovalStatus eq 'C'";
             }
             if($mode == "non-payees") {
-                $app = "SalesDocApprovalStatus%20eq%20%27B%27";
+                $app = "SalesDocApprovalStatus eq 'B'";
             }
-            $filter = "%28" . $filter . "%29%20and%20" . $app . $fin;
+            $filter = rawurlencode("(" . $filter . ") and " . $app . $fin);
         }
 
         $curl = curl_init();
         $headers = ["X-API-KEY: " . NEXUS_KEY];
         curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
 
-        curl_setopt($curl, CURLOPT_URL, NEXUS_ORDERS . "?%24filter=" . $filter);
+        curl_setopt($curl, CURLOPT_URL, NEXUS_ORDERS . "?\$filter=" . $filter);
         curl_setopt($curl, CURLOPT_RETURNTRANSFER, 1);
         $res = curl_exec($curl);
-        echo $res;
-        curl_close($curl);
-
         $error = curl_error($curl);
 
+        curl_close($curl);
 
         if(empty($error)) {
             $result = json_decode($res, true);
