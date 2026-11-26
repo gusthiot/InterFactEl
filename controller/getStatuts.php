@@ -18,6 +18,7 @@ if(isset($_POST['plate']) && isset($_POST['mode']) && isset($_POST['from']) && i
     $messageSap = new MessageSap();
     $bills = [];
     $orders = [];
+    $doublons = [];
     $date = $_POST['from'];
     if(file_exists($dir)) {
 
@@ -39,10 +40,24 @@ if(isset($_POST['plate']) && isset($_POST['mode']) && isset($_POST['from']) && i
                             $login = $fileTab[1];
                             $sap = new Sap($dirRun, basename($file));
                             foreach($sap->getBills() as $fact=>$tab) {
-                                if((($tab[4] != "-") && ($mode != "en-erreur")) || (($tab[4] == "-") && in_array($mode, ["toutes", "en-erreur"]))) {
-                                    $bills[$fact] = ["tab" => $tab, "login" => $login, "title" => $month . " " . $year . " - " . $version];
+                                if((($tab[4] != "-") && ($mode != "en-erreur")) || (($tab[4] == "-") && in_array($mode, ["toutes", "en-erreur", "refusees"]))) {
+                                    $bills[$file][$fact] = ["tab" => $tab, "login" => $login, "month" => $month, "year" => $year, "version" => $version];
                                     if($tab[4] != "-") {
-                                        $orders[intval($tab[4])] = ["fact" => $fact, "order" => $tab[4]];
+                                        $orders[intval($tab[4])] = ["bill" => $file, "fact" => $fact, "order" => $tab[4]];
+                                    }
+                                }
+                                if($mode == "refusees") {
+                                    if(!array_key_exists($year, $doublons)) {
+                                        $doublons[$year] = [];
+                                    }
+                                    if(!array_key_exists($month, $doublons[$year])) {
+                                        $doublons[$year][$month] = [];
+                                    }
+                                    if(!array_key_exists($fact, $doublons[$year][$month])) {
+                                        $doublons[$year][$month][$fact] = false;
+                                    }
+                                    else {
+                                        $doublons[$year][$month][$fact] = true;
                                     }
                                 }
                             }
@@ -65,26 +80,22 @@ if(isset($_POST['plate']) && isset($_POST['mode']) && isset($_POST['from']) && i
             }
             $filter .= "SalesOrder eq '" . $data["order"] . "'";
         }
-        if(in_array($mode,["en-cours", "refusees", "non-payees"])) {
+        if(in_array($mode,["en-cours", "non-payees"])) {
             $fin = " and Fistatu ne '1'";
             $app = "SalesDocApprovalStatus ne 'C'";
-            if($mode == "refusees") {
-                $fin = "";
-                $app = "SalesDocApprovalStatus eq 'C'";
-            }
             if($mode == "non-payees") {
                 $app = "SalesDocApprovalStatus eq 'B'";
             }
-            $filter = rawurlencode("(" . $filter . ") and " . $app . $fin);
+            $filter = "(" . $filter . ") and " . $app . $fin;
         }
 
         $curl = curl_init();
         $headers = ["X-API-KEY: " . NEXUS_KEY];
         curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
-
-        curl_setopt($curl, CURLOPT_URL, NEXUS_ORDERS . "?\$filter=" . $filter);
+        curl_setopt($curl, CURLOPT_URL, NEXUS_ORDERS . "?\$filter=" . rawurlencode($filter));
         curl_setopt($curl, CURLOPT_RETURNTRANSFER, 1);
         $res = curl_exec($curl);
+
         $error = curl_error($curl);
 
         curl_close($curl);
@@ -100,13 +111,40 @@ if(isset($_POST['plate']) && isset($_POST['mode']) && isset($_POST['from']) && i
                         $msg = 'Statut problématique : "' . $value["SalesDocApprovalStatus"] . ' : ' . $value["SalesDocApprovalStatusTxt"] . '" :  + "' . $value["OverallOrdReltdBillgStatus"] . ' : '  . $value["OverallOrdReltdBillgStatusTxt"] . '" + "' . $value["Fistatu"] . ' : '  . $value["FistatuTxt"] . '"';
                     }
                     $fact = $orders[$o]["fact"];
-                    $bills[$fact]["rep"] = ["msg" => $msg, "date" => $value["CreationDate"], "current" => $value["TransactionCurrency"], "total" => $value["TotalNetAmount"]];
+                    $bill = $orders[$o]["bill"];
+                    $bills[$bill][$fact]["rep"] = ["msg" => $msg, "date" => $value["CreationDate"], "current" => $value["TransactionCurrency"], "total" => $value["TotalNetAmount"]];
+                    if($mode == "refusees") {
+                        if($value["SalesDocApprovalStatus"] == "C") {
+                            $bills[$bill][$fact]["rep"]["refusee"] = true;
+                        }
+                        else {
+                            $bills[$bill][$fact]["rep"]["refusee"] = false;
+                        }
+                    }
                 }
             }
         }
-        foreach($bills as $fact=>$bill) {
-            if(($bill["tab"][4] != "-") && empty($bill["rep"])) {
-                unset($bills[$fact]);
+        foreach($bills as $file=> $facts) {
+            foreach($facts as $fact=>$bill) {
+                if(($bill["tab"][4] != "-") && empty($bill["rep"])) {
+                    unset($bills[$file][$fact]);
+                }
+            }
+            if(count($bills[$file]) == 0) {
+                unset($bills[$file]);
+            }
+        }
+        if($mode == "refusees") {
+            foreach($bills as $file=> $facts) {
+                foreach($facts as $fact=>$bill) {
+                    $doublon = $doublons[$bills[$file][$fact]["year"]][$bills[$file][$fact]["month"]][$fact];
+                    if(!((($bill["tab"][4] != "-") && ($bills[$file][$fact]["rep"]["refusee"] == true)) || ($doublon))) {
+                        unset($bills[$file][$fact]);
+                    }
+                }
+                if(count($bills[$file]) == 0) {
+                    unset($bills[$file]);
+                }
             }
         }
     }
@@ -119,21 +157,24 @@ if(isset($_POST['plate']) && isset($_POST['mode']) && isset($_POST['from']) && i
         }
         $totalCsv = implode(";", $headers);
         $txt .= "</tr>";
-        foreach($bills as $fact=>$bill) {
-            $line = [$bill["title"], $bill["login"], $bill["tab"][0], $bill["tab"][1], $bill["tab"][2], $bill["tab"][5], $bill["tab"][4]];
+        foreach($bills as $file=> $facts) {
+            foreach($facts as $fact=>$bill) {
+                $title = $bill["month"] . " " . $bill["year"] . " - " . $bill["version"];
+                $line = [$title, $bill["login"], $bill["tab"][0], $bill["tab"][1], $bill["tab"][2], $bill["tab"][5], $bill["tab"][4]];
 
-            if($bill["tab"][4] != "-") {
-                array_push($line, $bill["rep"]["date"], $bill["rep"]["current"] . " " . $bill["rep"]["total"], $bill["rep"]["msg"]);
+                if($bill["tab"][4] != "-") {
+                    array_push($line, $bill["rep"]["date"], $bill["rep"]["current"] . " " . $bill["rep"]["total"], $bill["rep"]["msg"]);
+                }
+                else {
+                    array_push($line, "-", "-", "-");
+                }
+                $txt .= '<tr>';
+                foreach($line as $cell) {
+                    $txt .= '<td>' . $cell . '</td>';
+                }
+                $txt .= '</tr>';
+                $totalCsv .= "\n".implode(";", $line);
             }
-            else {
-                array_push($line, "-", "-", "-");
-            }
-            $txt .= '<tr>';
-            foreach($line as $cell) {
-                $txt .= '<td>' . $cell . '</td>';
-            }
-            $txt .= '</tr>';
-            $totalCsv .= "\n".implode(";", $line);
         }
 
         $txt .= "</table></div>";
