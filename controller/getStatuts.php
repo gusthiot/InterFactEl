@@ -7,7 +7,7 @@ require_once("../includes/State.php");
 require_once("../session.inc");
 
 /**
- * Called to
+ * Called to display orders status send to SAP
  */
 $txt = "";
 if(isset($_POST['plate']) && isset($_POST['mode']) && isset($_POST['from']) && isset($_POST['to'])) {

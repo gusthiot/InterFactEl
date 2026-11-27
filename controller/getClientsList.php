@@ -3,6 +3,10 @@
 require_once("../assets/ParamText.php");
 require_once("../session.inc");
 
+/**
+ * Called to display available SAP clients
+ */
+
 $paramtext = new ParamText();
 
 $filter = rawurlencode("Division eq '10' and DistributionChannel eq '20'");

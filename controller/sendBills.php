@@ -264,50 +264,41 @@ function send(string $data, string $dir, string $mode): array
         }
     }
 
-    $attachments = "";
+    $post = [];
+    $pos = 0;
 
     foreach($decoded["files"] as $filename) {
         if($filename == "grille.pdf") {
-            $file = '"' . $dir . '/OUT/' . $filename . '"';
-            $attachments .= " --form 'attachments=@".$file."'";
+            $file = $dir . '/OUT/' . $filename;
         }
         else {
             if(ENV_MODE != "DEV") {
-                $file = '"' . $dir . '/Annexes_PDF/' . $filename . '"';
-                $attachments .= " --form 'attachments=@".$file."'";
+                $file = $dir . '/Annexes_PDF/' . $filename;
             }
         }
+        $post["attachments[".$pos."]"] = makeFile($file);
+        $pos++;
     }
 
     unset($decoded["files"]);
-    $encoded = json_encode($decoded);
+    $post["salesOrder"] = json_encode($decoded);
 
-    /*
-    $curl = curl_init();
-
-    $data = file_get_contents($dir."/OUT/grille.pdf");
-    $data64 = base64_encode($data);
-    $_SESSION['alert-info'] = $data64;
-
-    $headers = array("X-API-KEY: " . NEXUS_KEY, "--form 'salesOrder=". $encoded . "'");
-    curl_setopt($curl, CURLOPT_HTTPHEADER,$headers);
-    curl_setopt($curl, CURLOPT_POST, 1);
-    //curl_setopt($curl, CURLOPT_GET, 1);
-    //curl_setopt($curl, CURLOPT_POSTFIELDS, $encoded);
-
-    curl_setopt($curl, CURLOPT_URL, NEXUS_CUSTOMERS);
-    curl_setopt($curl, CURLOPT_RETURNTRANSFER, 1);
-    $result = curl_exec($curl);
-
-    curl_close($curl);
-    */
-    //$encoded = '{"SalesOrderType":"ZPLT","SalesOrganization":1028,"DistributionChannel":"20","OrganizationDivision":10,"TransactionCurrency":"CHF","SoldToParty":"1000000420","PurchaseOrderByCustomer":"EXT_2026_09_0_1198","SDDocumentReason":"900","HeaderBillingBlockReason":"","to_Partner":[{"PartnerFunction":"ZM","SCIPER":"999"},{"PartnerFunction":"RE","Customer":"1000000420","to_Address":[{"EmailAddress":"accounts.payable@cern.ch","OrganizationName3":""}]}],"to_Text":[{"LongTextID":"TX06","LongText":"Your ref. : no de commande PC1221165"}],"to_Item":[{"Material":"9010144","SalesOrderItemText":"Services","RequestedQuantity":"1.0","WBSElement":"90-0265","ZZ1_CODEOP_SDI":"UA202609M","to_PricingElement":[{"ConditionType":"PPR0","ConditionRateValue":"904.85"}],"to_Text":[{"LongTextID":"TX02","LongText":""}]},{"Material":"9010055","SalesOrderItemText":"Consumables","RequestedQuantity":"1.0","WBSElement":"90-0265","ZZ1_CODEOP_SDI":"UA202609C","to_PricingElement":[{"ConditionType":"PPR0","ConditionRateValue":"49.25"}],"to_Text":[{"LongTextID":"TX02","LongText":""}]},{"Material":"9010148","SalesOrderItemText":"No-show penalties","RequestedQuantity":"1.0","WBSElement":"90-0265","ZZ1_CODEOP_SDI":"UA202609R","to_PricingElement":[{"ConditionType":"PPR0","ConditionRateValue":"96.5"}],"to_Text":[{"LongTextID":"TX02","LongText":""}]},{"Material":"9010340","SalesOrderItemText":"Overheads 20%","RequestedQuantity":"1.0","WBSElement":"90-0265","ZZ1_CODEOP_SDI":"UA202609OH","to_PricingElement":[{"ConditionType":"PPR0","ConditionRateValue":"210.1"}],"to_Text":[{"LongTextID":"TX02","LongText":""}]}]}';
-
-    $cmd = "curl -H 'X-API-KEY: " . NEXUS_KEY . "' " . NEXUS_URL . " --form 'salesOrder=" . $encoded . "'" . $attachments;
-    $res = shell_exec($cmd);
     $return = ["status" => "", "salesOrder" => "", "errorMessage" => ""];
 
-    if(!is_null($res)) {
+    $curl = curl_init();
+    $headers = ["X-API-KEY: " . NEXUS_KEY];
+    curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
+    curl_setopt($curl, CURLOPT_POST, 1);
+    curl_setopt($curl, CURLOPT_POSTFIELDS, $post);
+    curl_setopt($curl, CURLOPT_URL, NEXUS_URL);
+    curl_setopt($curl, CURLOPT_RETURNTRANSFER, 1);
+
+    $res = curl_exec($curl);
+
+    $error = curl_error($curl);
+    curl_close($curl);
+
+    if(empty($error)) {
         $result = json_decode($res, true);
         if(!is_null($result)) {
             $return["status"] = $result["status"];
@@ -350,5 +341,19 @@ function send(string $data, string $dir, string $mode): array
             $return["errorMessage"] = $res;
         }
     }
+    else {
+        $return["errorMessage"] = $error;
+    }
     return $return;
+}
+
+/**
+ * Creates a good curl file attachment
+ *
+ * @param string $path file path
+ * @return CURLFile
+ */
+function makeFile(string $path): CURLFile
+{
+    return new CURLFile($path, mime_content_type($path) ?: 'application/pdf', basename($path));
 }
