@@ -36,12 +36,14 @@ if(isset($_POST['plate']) && isset($_POST['mode']) && isset($_POST['from']) && i
                     foreach(array_reverse(glob($dirRun."/*")) as $file) {
                         if(str_contains($file, "sap_")) {
                             $file = basename($file);
-                            $fileTab = explode("_", $file);
+                            $baseTab = explode(".", $file);
+                            $fileTab = explode("_", $baseTab[0]);
                             $login = $fileTab[1];
+                            $date = $fileTab[2]." ".$fileTab[3];
                             $sap = new Sap($dirRun, basename($file));
                             foreach($sap->getBills() as $fact=>$tab) {
                                 if((($tab[4] != "-") && ($mode != "en-erreur")) || (($tab[4] == "-") && in_array($mode, ["toutes", "en-erreur", "refusees"]))) {
-                                    $bills[$file][$fact] = ["tab" => $tab, "login" => $login, "month" => $month, "year" => $year, "version" => $version];
+                                    $bills[$file][$fact] = ["tab" => $tab, "date" => $date, "login" => $login, "month" => $month, "year" => $year, "version" => $version];
                                     if($tab[4] != "-") {
                                         $orders[intval($tab[4])] = ["bill" => $file, "fact" => $fact, "order" => $tab[4]];
                                     }
@@ -104,15 +106,11 @@ if(isset($_POST['plate']) && isset($_POST['mode']) && isset($_POST['from']) && i
             $result = json_decode($res, true);
             if(is_array($result) && array_key_exists("value", $result)) {
                 foreach($result["value"] as $value) {
+                    var_dump($value);
                     $o = intval($value["SalesOrder"]);
-                    $send = 0;
-                    $msg = $messageSap->getMessage($value["SalesDocApprovalStatus"], $value["OverallOrdReltdBillgStatus"], $value["Fistatu"], $send);
-                    if(empty($msg)) {
-                        $msg = 'Statut problématique : "' . $value["SalesDocApprovalStatus"] . ' : ' . $value["SalesDocApprovalStatusTxt"] . '" :  + "' . $value["OverallOrdReltdBillgStatus"] . ' : '  . $value["OverallOrdReltdBillgStatusTxt"] . '" + "' . $value["Fistatu"] . ' : '  . $value["FistatuTxt"] . '"';
-                    }
                     $fact = $orders[$o]["fact"];
                     $bill = $orders[$o]["bill"];
-                    $bills[$bill][$fact]["rep"] = ["msg" => $msg, "date" => $value["CreationDate"], "current" => $value["TransactionCurrency"], "total" => $value["TotalNetAmount"]];
+                    $bills[$bill][$fact]["rep"] = ["value" => $value];
                     if($mode == "refusees") {
                         if($value["SalesDocApprovalStatus"] == "C") {
                             $bills[$bill][$fact]["rep"]["refusee"] = true;
@@ -150,9 +148,12 @@ if(isset($_POST['plate']) && isset($_POST['mode']) && isset($_POST['from']) && i
     }
     if(count($bills) > 0) {
         $txt = "<div class='over'><table class='table statuts'><tr>";
-        $headers = [];
-        foreach(['track-invoice-month2', 'track-sent-login', 'track-client-name', 'track-invoice-id', 'track-total-fact', 'track-err-msg', 'track-doc-nr', 'track-api-date', 'track-api-TTC2', 'track-api-msg'] as $title) {
+        foreach(['track-invoice-month2', 'track-sent-date', 'track-sent-login', 'track-client-name', 'track-invoice-id', 'track-total-fact', 'track-err-msg', 'track-doc-nr', 'track-api-date', 'track-api-TTC2', 'track-api-msg'] as $title) {
             $txt .= '<th>'.$paramtext->getParam($title).'</th>';
+        }
+        $headers = [];
+        foreach(['track-invoice-year', 'track-invoice-month', 'track-invoice-version', 'track-sent-date', 'track-sent-login', 'track-client-name', 'track-invoice-id', 'track-total-fact', 'track-status', 'track-err-msg', 'track-doc-nr',
+                    'track-api-date', 'track-api-TTC', 'track-api-devise', 'track-api-msg', 'track-api-app', 'track-api-ord', 'track-api-fin'] as $title) {
             $headers[] = $paramtext->getParam($title);
         }
         $totalCsv = implode(";", $headers);
@@ -160,20 +161,29 @@ if(isset($_POST['plate']) && isset($_POST['mode']) && isset($_POST['from']) && i
         foreach($bills as $file=> $facts) {
             foreach($facts as $fact=>$bill) {
                 $title = $bill["month"] . " " . $bill["year"] . " - " . $bill["version"];
-                $line = [$title, $bill["login"], $bill["tab"][0], $bill["tab"][1], $bill["tab"][2], $bill["tab"][5], $bill["tab"][4]];
+                $lineTab = [$title, $bill["date"], $bill["login"], $bill["tab"][0], $bill["tab"][1], $bill["tab"][2], $bill["tab"][5], $bill["tab"][4]];
+                $lineCsv = [$bill["year"], $bill["month"], $bill["version"], $bill["date"], $bill["login"], $bill["tab"][0], $bill["tab"][1], $bill["tab"][2], $bill["tab"][3], $bill["tab"][5], $bill["tab"][4]];
 
                 if($bill["tab"][4] != "-") {
-                    array_push($line, $bill["rep"]["date"], $bill["rep"]["current"] . " " . $bill["rep"]["total"], $bill["rep"]["msg"]);
+                    $value = $bill["rep"]["value"];
+                    $send = 0;
+                    $msg = $messageSap->getMessage($value["SalesDocApprovalStatus"], $value["OverallOrdReltdBillgStatus"], $value["Fistatu"], $send);
+                    if(empty($msg)) {
+                        $msg = 'Statut problématique : "' . $value["SalesDocApprovalStatus"] . ' : ' . $value["SalesDocApprovalStatusTxt"] . '" :  + "' . $value["OverallOrdReltdBillgStatus"] . ' : '  . $value["OverallOrdReltdBillgStatusTxt"] . '" + "' . $value["Fistatu"] . ' : '  . $value["FistatuTxt"] . '"';
+                    }
+                    array_push($lineTab, $value["CreationDate"], $value["TransactionCurrency"] . " " . $value["TotalNetAmount"], $msg);
+                    array_push($lineCsv, $value["CreationDate"], $value["TotalNetAmount"], $value["TransactionCurrency"], $msg, $value["SalesDocApprovalStatus"], $value["OverallOrdReltdBillgStatus"], $value["Fistatu"]);
                 }
                 else {
-                    array_push($line, "-", "-", "-");
+                    array_push($lineTab, "-", "-", "-");
+                    array_push($lineCsv, "", "", "", "", "", "", "");
                 }
                 $txt .= '<tr>';
-                foreach($line as $cell) {
+                foreach($lineTab as $cell) {
                     $txt .= '<td>' . $cell . '</td>';
                 }
                 $txt .= '</tr>';
-                $totalCsv .= "\n".implode(";", $line);
+                $totalCsv .= "\n".implode(";", $lineCsv);
             }
         }
 
