@@ -359,6 +359,33 @@ export default class Tables {
         for(let filename in this.mandatoryCsvs) {
             if(Object.keys(files).includes(filename + ".csv")) {
                 this.contents[filename] = Papa.parse(this.decodeBase64(files[filename + ".csv"]), {delimiter: ";", skipEmptyLines: true}).data;
+                if(this.mandatoryCsvs[filename].bidim) {
+                    const dim0 = this.contents[this.mandatoryCsvs[filename].columns[0].origin];
+                    const dim1 = this.contents[this.mandatoryCsvs[filename].columns[1].origin];
+                    let newContent = [];
+                    newContent.push(this.contents[filename][0]);
+                    for(let num0 = 1; num0 < dim0.length; num0++) {
+                        for(let num1 = 1; num1 < dim1.length; num1++) {
+                            if(filename === "coeffprestation") {
+                                if(dim1[num1][3] != "OUI") {
+                                    continue;
+                                }
+                            }
+                            let value = "";
+                            for(const line of this.contents[filename]) {
+                                if((line[0] === dim0[num0][0]) && (line[1] === dim1[num1][0])) {
+                                    value = line[2];
+                                    newContent.push([dim0[num0][0], dim1[num1][0], value]);
+                                    break;
+                                }
+                            };
+                            if(value == "") {
+                                newContent.push([dim0[num0][0], dim1[num1][0], "NaN"]);
+                            }
+                        }
+                    }
+                    this.contents[filename] = newContent;
+                }
             }
             else {
                 this.contents[filename] = [];

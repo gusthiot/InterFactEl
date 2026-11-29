@@ -335,7 +335,6 @@ $(document).on("click", ".clients-sap .clickable", function () {
     for(let data in client) {
         display += '"' + data + '" : "' + client[data] + '"<br />';
     }
-    console.log(display);
     $('#client-modal-body').html(display);
     $('#client-modal').addClass("show");
     $('#client-modal').show();

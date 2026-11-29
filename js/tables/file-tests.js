@@ -112,7 +112,7 @@ export default class FileTests {
 
     checkNum(columns, test, line, contents, ids) {
         if(line[test.col] === "") {
-            return line[test.col];
+            return "vide";
         }
         let nb = Number(line[test.col]);
         if(Number.isNaN(nb)) {

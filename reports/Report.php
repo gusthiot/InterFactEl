@@ -66,13 +66,6 @@ abstract class Report
     protected BSFile $in;
 
     /**
-     * report.json content
-     *
-     * @var BSFile
-     */
-    protected BSFile $report;
-
-    /**
      * Report file prefix name(s)
      *
      * @var string
@@ -210,7 +203,6 @@ abstract class Report
 
         $this->bilansStats = new BSFile("../reports/bilans-stats.json", "Bilans_Stats");
         $this->in = new BSFile("../reports/in.json", "IN");
-        $this->report = new BSFile("../reports/report.json", "REPORT");
     }
 
     /**
@@ -435,7 +427,7 @@ abstract class Report
     function processReportFile(): void
     {
         $monthArray = [];
-        $reportFile = $this->report->getCsvUrl($this->dirRun, $this->factel, $this->reportKey);
+        $reportFile = $this->dirRun."/REPORT/".$this->reportKey.".csv";
         if(!file_exists($reportFile)) {
             if(floatval($this->factel) < 11.02) {
                 if(!file_exists($this->dirRun."/REPORT/")) {

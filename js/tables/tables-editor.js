@@ -402,7 +402,7 @@ export default class TablesEditor {
                         continue;
                     }
                 }
-                let value = 0;
+                let value = "";
                 for(const line of this.contents[this.filename]) {
                     if((line[0] === dim0[num0][0]) && (line[1] === dim1[num1][0])) {
                         value = line[2];

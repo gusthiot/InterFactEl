@@ -520,7 +520,7 @@ class ReportClients extends Report
             $factel = $infos["FactEl"][2];
 
             $monthArray = [];
-            $reportFile = $this->report->getCsvUrl($dirRun, $factel, $this->reportKey);
+            $reportFile = $this->dirRun."/REPORT/".$this->reportKey.".csv";
             if(!file_exists($reportFile)) {
                 if(!file_exists($dirRun."/REPORT/")) {
                     mkdir($dirRun."/REPORT/");
