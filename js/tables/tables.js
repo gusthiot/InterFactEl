@@ -382,10 +382,10 @@ export default class Tables {
         this.optPdfs = {}
         this.ids = {};
         this.checks = {};
-        sessionStorage.removeItem("contents");
-        sessionStorage.removeItem("pdfs");
-        sessionStorage.removeItem("optPdfs");
-        sessionStorage.removeItem("checks");
+        sessionStorage.removeItem(this.context + "contents");
+        sessionStorage.removeItem(this.context + "pdfs");
+        sessionStorage.removeItem(this.context + "optPdfs");
+        sessionStorage.removeItem(this.context + "checks");
         $('#tables-files').html("");
         $('#tables-dates').html("");
         $('#tables-message').html("");

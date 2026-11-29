@@ -269,14 +269,13 @@ function send(string $data, string $dir, string $mode): array
 
     foreach($decoded["files"] as $filename) {
         if($filename == "grille.pdf") {
-            $file = $dir . '/OUT/' . $filename;
+            $post["attachments[".$pos."]"] = makeFile($dir . '/OUT/' . $filename);
         }
         else {
             if(ENV_MODE != "DEV") {
-                $file = $dir . '/Annexes_PDF/' . $filename;
+                $post["attachments[".$pos."]"] = makeFile($dir . '/Annexes_PDF/' . $filename);
             }
         }
-        $post["attachments[".$pos."]"] = makeFile($file);
         $pos++;
     }
 
