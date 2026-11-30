@@ -106,7 +106,6 @@ if(isset($_POST['plate']) && isset($_POST['mode']) && isset($_POST['from']) && i
             $result = json_decode($res, true);
             if(is_array($result) && array_key_exists("value", $result)) {
                 foreach($result["value"] as $value) {
-                    var_dump($value);
                     $o = intval($value["SalesOrder"]);
                     $fact = $orders[$o]["fact"];
                     $bill = $orders[$o]["bill"];
@@ -166,7 +165,10 @@ if(isset($_POST['plate']) && isset($_POST['mode']) && isset($_POST['from']) && i
 
                 if($bill["tab"][4] != "-") {
                     $value = $bill["rep"]["value"];
-                    $send = 0;
+                    $send = 1;
+                    if(str_contains($bill["tab"][5], "facturation")) {
+                        $send = 0;
+                    }
                     $msg = $messageSap->getMessage($value["SalesDocApprovalStatus"], $value["OverallOrdReltdBillgStatus"], $value["Fistatu"], $send);
                     if(empty($msg)) {
                         $msg = 'Statut problématique : "' . $value["SalesDocApprovalStatus"] . ' : ' . $value["SalesDocApprovalStatusTxt"] . '" :  + "' . $value["OverallOrdReltdBillgStatus"] . ' : '  . $value["OverallOrdReltdBillgStatusTxt"] . '" + "' . $value["Fistatu"] . ' : '  . $value["FistatuTxt"] . '"';

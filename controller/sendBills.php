@@ -91,7 +91,7 @@ if(isset($_POST["bills"]) && isset($_POST['type']) && isset($_POST["plate"]) && 
                                 }
                             }
                             if(!empty($result["salesOrder"])) {
-                                $info .= " order : ".$result["salesOrder"]. "<br />";
+                                //$info .= " order : ".$result["salesOrder"]. "<br />";
                                 if($mode == "REAL") {
                                     $sent = "Envoyé en facturation";
                                 }
@@ -113,7 +113,7 @@ if(isset($_POST["bills"]) && isset($_POST['type']) && isset($_POST["plate"]) && 
                         }
                         else {
                             if(!empty($result["errorMessage"])) {
-                                $info .= " error : ".$result["errorMessage"]. "<br />";
+                                //$info .= " error : ".$result["errorMessage"]. "<br />";
                                 if($type == "send-bills") {
                                     $sap_cont[$bill][3] = "ERROR";
                                     $sap_cont[$bill][4] = "-";

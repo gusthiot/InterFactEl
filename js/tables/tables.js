@@ -133,6 +133,7 @@ export default class Tables {
                     this.removeGoodChecks();
                     this.ids = results.ids;
                     this.contents[filename] = newContent;
+                    this.checkRelatedBidim(filename);
                     sessionStorage.setItem(this.context + "contents", JSON.stringify(this.contents));
                     this.closeTable();
                 }
@@ -148,6 +149,7 @@ export default class Tables {
             else {
                 this.removeGoodChecks();
                 this.contents[filename] = newContent;
+                this.checkRelatedBidim(filename);
                 sessionStorage.setItem(this.context + "contents", JSON.stringify(this.contents));
                 this.closeTable();
             }
@@ -360,31 +362,7 @@ export default class Tables {
             if(Object.keys(files).includes(filename + ".csv")) {
                 this.contents[filename] = Papa.parse(this.decodeBase64(files[filename + ".csv"]), {delimiter: ";", skipEmptyLines: true}).data;
                 if(this.mandatoryCsvs[filename].bidim) {
-                    const dim0 = this.contents[this.mandatoryCsvs[filename].columns[0].origin];
-                    const dim1 = this.contents[this.mandatoryCsvs[filename].columns[1].origin];
-                    let newContent = [];
-                    newContent.push(this.contents[filename][0]);
-                    for(let num0 = 1; num0 < dim0.length; num0++) {
-                        for(let num1 = 1; num1 < dim1.length; num1++) {
-                            if(filename === "coeffprestation") {
-                                if(dim1[num1][3] != "OUI") {
-                                    continue;
-                                }
-                            }
-                            let value = "";
-                            for(const line of this.contents[filename]) {
-                                if((line[0] === dim0[num0][0]) && (line[1] === dim1[num1][0])) {
-                                    value = line[2];
-                                    newContent.push([dim0[num0][0], dim1[num1][0], value]);
-                                    break;
-                                }
-                            };
-                            if(value == "") {
-                                newContent.push([dim0[num0][0], dim1[num1][0], "NaN"]);
-                            }
-                        }
-                    }
-                    this.contents[filename] = newContent;
+                    this.rebuildBidim(filename);
                 }
             }
             else {
@@ -401,6 +379,61 @@ export default class Tables {
                 this.optPdfs[filename] = files[filename + ".pdf"];
             }
         }
+    }
+
+    checkRelatedBidim(changed) {
+        for(let filename in this.mandatoryCsvs) {
+            if(this.mandatoryCsvs[filename].bidim) {
+                const name0 = this.mandatoryCsvs[filename].columns[0].origin;
+                const name1 = this.mandatoryCsvs[filename].columns[1].origin;
+                if((name0 == changed) || (name1 == changed)) {
+                    this.rebuildBidim(filename);
+                    if(this.mandatoryCsvs[filename].tests) {
+                        const dimensions = [this.contents[name0].length-1, this.contents[name1].length-1];
+                        const results = this.fileTest.internalCheck(filename, this.contents[filename], this.contents, this.ids, dimensions);
+                        this.ids = results.ids;
+                        if(results.ok) {
+                            this.checks[filename] = {};
+                            this.checks[filename].errors = {};
+                            this.checks[filename].ok = true;
+                        }
+                        else {
+                            this.checks[filename] = {};
+                            this.checks[filename].ok = false;
+                            this.checks[filename].errors = results.errors;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    rebuildBidim(filename) {
+        let newContent = [];
+        newContent.push(this.contents[filename][0]);
+        const dim0 = this.contents[this.mandatoryCsvs[filename].columns[0].origin];
+        const dim1 = this.contents[this.mandatoryCsvs[filename].columns[1].origin];
+        for(let num0 = 1; num0 < dim0.length; num0++) {
+            for(let num1 = 1; num1 < dim1.length; num1++) {
+                if(filename === "coeffprestation") {
+                    if(dim1[num1][3] != "OUI") {
+                        continue;
+                    }
+                }
+                let value = "";
+                for(const line of this.contents[filename]) {
+                    if((line[0] === dim0[num0][0]) && (line[1] === dim1[num1][0])) {
+                        value = line[2];
+                        newContent.push([dim0[num0][0], dim1[num1][0], value]);
+                        break;
+                    }
+                };
+                if(value == "") {
+                    newContent.push([dim0[num0][0], dim1[num1][0], "NaN"]);
+                }
+            }
+        }
+        this.contents[filename] = newContent;
     }
 
     reset() {

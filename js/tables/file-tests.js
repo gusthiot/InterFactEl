@@ -40,13 +40,19 @@ export default class FileTests {
                         if(error != "") {
                             let row = numRow;
                             if(dimensions.length > 0) {
-                                row = Math.floor(numRow/dimensions[1]) + 1;
+                                row = Math.round(numRow/dimensions[1]);
                             }
                             if(!errors["row-"+row]) {
                                 errors["row-"+row] = {};
                             }
                             if(dimensions.length > 0) {
-                                let col = numRow % dimensions[1] - 1;
+                                let col = numRow % dimensions[1];
+                                if(col == 0) {
+                                    col = dimensions[1] - 1;
+                                }
+                                else {
+                                    col -= 1;
+                                }
                                 errors["row-"+row]["col-"+col] = this.messages[filename + test.msg] + "<br /> Erreur : '" + error + "'";
                             }
                             else {
