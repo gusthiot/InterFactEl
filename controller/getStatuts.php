@@ -155,7 +155,7 @@ if(isset($_POST['plate']) && isset($_POST['mode']) && isset($_POST['from']) && i
                     'track-api-date', 'track-api-TTC', 'track-api-devise', 'track-api-msg', 'track-api-app', 'track-api-ord', 'track-api-fin'] as $title) {
             $headers[] = $paramtext->getParam($title);
         }
-        $totalCsv = implode(";", $headers);
+        $totalCsv = Csv::formatLine(implode(";", $headers));
         $txt .= "</tr>";
         foreach($bills as $file=> $facts) {
             foreach($facts as $fact=>$bill) {
@@ -185,7 +185,7 @@ if(isset($_POST['plate']) && isset($_POST['mode']) && isset($_POST['from']) && i
                     $txt .= '<td>' . $cell . '</td>';
                 }
                 $txt .= '</tr>';
-                $totalCsv .= "\n".implode(";", $lineCsv);
+                $totalCsv .= "\n".Csv::formatLine(implode(";", $lineCsv));
             }
         }
 

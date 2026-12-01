@@ -9,7 +9,7 @@ export default class FileTests {
         this.arrayIds = {};
     }
 
-    internalCheck(filename, conTest, contents, ids, dimensions=[]) {
+    internalCheck(filename, conTest, contents, ids, dimension="") {
         let inIds = structuredClone(ids);
         let ok = true;
         let errors = {};
@@ -39,16 +39,16 @@ export default class FileTests {
                         let error = this.switchTest(columns, test, conTest[numRow], numRow, column, contents, ids);
                         if(error != "") {
                             let row = numRow;
-                            if(dimensions.length > 0) {
-                                row = Math.round(numRow/dimensions[1]);
+                            if(dimension != "") {
+                                row = Math.ceil(numRow/dimension);
                             }
                             if(!errors["row-"+row]) {
                                 errors["row-"+row] = {};
                             }
-                            if(dimensions.length > 0) {
-                                let col = numRow % dimensions[1];
+                            if(dimension != "") {
+                                let col = numRow % dimension;
                                 if(col == 0) {
-                                    col = dimensions[1] - 1;
+                                    col = dimension - 1;
                                 }
                                 else {
                                     col -= 1;

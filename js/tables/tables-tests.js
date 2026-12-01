@@ -131,12 +131,22 @@ export default class TablesTests {
                 return ret;
             }
             if(this.mandatoryCsvs[filename].tests) {
-                let dimensions = [];
+                let dimension = "";
                 if(this.mandatoryCsvs[filename].bidim) {
-                    dimensions = [contents[this.mandatoryCsvs[filename].columns[0].origin].length-1,
-                                contents[this.mandatoryCsvs[filename].columns[1].origin].length-1];
+                    const dim1 = contents[this.mandatoryCsvs[filename].columns[1].origin];
+                    if(filename === "coeffprestation") {
+                        dimension = 0;
+                        for(let num1 = 1; num1 < dim1.length; num1++) {
+                            if(dim1[num1][3] == "OUI") {
+                                dimension++;
+                            }
+                        }
+                    }
+                    else {
+                        dimension = dim1.length-1;
+                    }
                 }
-                const results = fileTest.internalCheck(filename, contents[filename], contents, ids, dimensions);
+                const results = fileTest.internalCheck(filename, contents[filename], contents, ids, dimension);
                 ret.ok = results.ok;
                 ret.ids = results.ids;
                 ret.checks[filename].errors = results.errors;

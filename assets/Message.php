@@ -25,7 +25,7 @@ class Message extends Csv
                     "categorie00", "categorie01", "categorie02", "categorie03", "categorie04", "categorie05", "categorie06",
                     "groupe00", "groupe01", "groupe02", "groupe03", "groupe04",
                     "ciseau00", "ciseau01", "ciseau02", "ciseau03", "ciseau04", "ciseau05", "ciseau06", "ciseau07", "ciseau08",
-                    "coeffprestation00",
+                    "coeffprestation00", "coeffprestation01",
                     "basecateg00", "basecateg01",
                     "logo00", "logo01",
                     "grille00", "grille01", "grille02",

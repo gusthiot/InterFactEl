@@ -123,9 +123,9 @@ export default class Tables {
             }
         });
 
-        $(document).on("saved", "#tableur-table", (evt, newContent, filename, dimensions=[]) => {
+        $(document).on("saved", "#tableur-table", (evt, newContent, filename, dimension="") => {
             if(this.mandatoryCsvs[filename].tests) {
-                const results = this.fileTest.internalCheck(filename, newContent, this.contents, this.ids, dimensions);
+                const results = this.fileTest.internalCheck(filename, newContent, this.contents, this.ids, dimension);
                 if(results.ok) {
                     this.checks[filename] = {};
                     this.checks[filename].errors = {};
@@ -389,18 +389,29 @@ export default class Tables {
                 if((name0 == changed) || (name1 == changed)) {
                     this.rebuildBidim(filename);
                     if(this.mandatoryCsvs[filename].tests) {
-                        const dimensions = [this.contents[name0].length-1, this.contents[name1].length-1];
-                        const results = this.fileTest.internalCheck(filename, this.contents[filename], this.contents, this.ids, dimensions);
+                        let dimension = 0;
+                        const dim1 = this.contents[name1];
+                        if(filename === "coeffprestation") {
+                            for(let num1 = 1; num1 < dim1.length; num1++) {
+                                if(dim1[num1][3] == "OUI") {
+                                    dimension++;
+                                }
+                            }
+                        }
+                        else {
+                            dimension = dim1.length-1;
+                        }
+                        const results = this.fileTest.internalCheck(filename, this.contents[filename], this.contents, this.ids, dimension);
                         this.ids = results.ids;
                         if(results.ok) {
                             this.checks[filename] = {};
                             this.checks[filename].errors = {};
-                            this.checks[filename].ok = true;
                         }
                         else {
                             this.checks[filename] = {};
                             this.checks[filename].ok = false;
                             this.checks[filename].errors = results.errors;
+                            console.log(results.errors);
                         }
                     }
                 }

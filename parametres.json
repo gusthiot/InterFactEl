@@ -258,6 +258,9 @@
             {"type": "none", "origin": "classeclient"},
             {"type": "none", "origin": "classeprestation"},
             {"type": "num", "zero": true, "dec": 2}
+        ],
+        "tests": [
+            {"type": "num", "col": 2, "msg": "01"}
         ]
     },
     "basecateg": {
