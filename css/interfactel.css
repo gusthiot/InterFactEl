@@ -563,6 +563,9 @@ table.clients-sap .clickable:hover {
 
 table.statuts td:nth-child(9) { min-width: 120px; }
 
+table.statuts th {
+  cursor: pointer;
+}
 
 /** run **/
 
@@ -580,7 +583,7 @@ table.modifs td:nth-child(5), table.modifs td:nth-child(8), table.modifs td:nth-
 
 table.infos td:nth-child(1), table.infos td:nth-child(3) { text-align: left; }
 
-table.modifs thead tr th, table.journal thead tr th, table.client thead tr th, table.factures thead tr th, table.report-table thead tr th {
+table.modifs thead tr th, table.journal thead tr th, table.client thead tr th, table.factures thead tr th, table.report-table thead tr th, table.status thead tr th {
   background-color: white;
   position: sticky;
   z-index: 100;

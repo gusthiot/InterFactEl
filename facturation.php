@@ -318,7 +318,7 @@ include("includes/lock.inc");
             </div>
         </div>
         <?php include("includes/footer.inc");?>
-        <script src="js/facturation.js"></script>
+        <script src="js/facturation.js" type="module"></script>
 
 	</body>
 </html>

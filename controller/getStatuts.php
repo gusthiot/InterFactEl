@@ -146,9 +146,16 @@ if(isset($_POST['plate']) && isset($_POST['mode']) && isset($_POST['from']) && i
         }
     }
     if(count($bills) > 0) {
-        $txt = "<div class='over'><table class='table statuts'><tr>";
+        $txt = "<div class='over'><table class='table statuts' id='statuts-table'><thead><tr>";
+        $numbers = ['track-total-fact'];
         foreach(['track-invoice-month2', 'track-sent-date', 'track-sent-login', 'track-client-name', 'track-invoice-id', 'track-total-fact', 'track-err-msg', 'track-doc-nr', 'track-api-date', 'track-api-TTC2', 'track-api-msg'] as $title) {
-            $txt .= '<th>'.$paramtext->getParam($title).'</th>';
+            if(in_array($title, $numbers)) {
+                $txt .= '<th class="sort-number">';
+            }
+            else {
+                $txt .= '<th class="sort-text">';
+            }
+            $txt .= $paramtext->getParam($title).'</th>';
         }
         $headers = [];
         foreach(['track-invoice-year', 'track-invoice-month', 'track-invoice-version', 'track-sent-date', 'track-sent-login', 'track-client-name', 'track-invoice-id', 'track-total-fact', 'track-status', 'track-err-msg', 'track-doc-nr',
@@ -156,7 +163,7 @@ if(isset($_POST['plate']) && isset($_POST['mode']) && isset($_POST['from']) && i
             $headers[] = $paramtext->getParam($title);
         }
         $totalCsv = Csv::formatLine(implode(";", $headers));
-        $txt .= "</tr>";
+        $txt .= "</tr></thead><tbody>";
         foreach($bills as $file=> $facts) {
             foreach($facts as $fact=>$bill) {
                 $title = $bill["month"] . " " . $bill["year"] . " - " . $bill["version"];
@@ -189,7 +196,7 @@ if(isset($_POST['plate']) && isset($_POST['mode']) && isset($_POST['from']) && i
             }
         }
 
-        $txt .= "</table></div>";
+        $txt .= "</tbody></table></div>";
         $txt .= '<div class="center-tile"><a href="data:text/plain;base64,'.base64_encode($totalCsv).'" download="statuts.csv"><div id="export-statuts" class="tile tight-tile">Exporter</div></a></div>';
     }
     else {

@@ -190,6 +190,6 @@ function displayTile(array $tiles): void
         <?php include("includes/footer.inc");?>
         <script src="js/jquery-ui.min.js"></script>
         <link rel="stylesheet" href="css/jquery-ui.min.css">
-        <script src="js/reporting.js"></script>
+        <script src="js/reporting.js" type="module"></script>
 	</body>
 </html>

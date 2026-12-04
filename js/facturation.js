@@ -1,5 +1,7 @@
 'use strict';
 
+import {sortTable} from './sort.js';
+
 $('#historique-div').hide();
 $('#statuts-div').hide();
 
@@ -156,4 +158,12 @@ $(document).on("change", ".zip-file", function () {
                                 '</button>'+
                             '</div>');
     }
+});
+
+$(document).on("click", ".sort-number", function() {
+    sortTable(this, "number");
+});
+
+$(document).on("click", ".sort-text", function() {
+    sortTable(this, "text");
 });

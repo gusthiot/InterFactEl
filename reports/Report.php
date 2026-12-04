@@ -775,7 +775,7 @@ abstract class Report
      * Generates tabs with tables and csv links
      *
      * @param boolean $null if we accepts results = 0 or not
-     * @param array $sort titles not allwed to be sorted
+     * @param array $sort titles not allowed to be sorted
      * @return string
      */
     function generateTablesAndCsv(bool $null=false, array $sort=[]): string
