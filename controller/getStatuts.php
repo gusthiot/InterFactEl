@@ -9,7 +9,9 @@ require_once("../session.inc");
 /**
  * Called to display orders status send to SAP
  */
-$txt = "";
+$txt = '<div class="center-tile">
+            <div id="statut-back" class="tile tight-tile">Retour</div>
+        </div>';
 if(isset($_POST['plate']) && isset($_POST['mode']) && isset($_POST['from']) && isset($_POST['to'])) {
     checkPlateforme("facturation", $_POST["plate"]);
     $dir = DATA.$_POST['plate'];
@@ -146,7 +148,7 @@ if(isset($_POST['plate']) && isset($_POST['mode']) && isset($_POST['from']) && i
         }
     }
     if(count($bills) > 0) {
-        $txt = "<div class='over'><table class='table statuts' id='statuts-table'><thead><tr>";
+        $txt .= "<div class='over'><table class='table statuts' id='statuts-table'><thead><tr>";
         $numbers = ['track-total-fact'];
         foreach(['track-invoice-month2', 'track-sent-date', 'track-sent-login', 'track-client-name', 'track-invoice-id', 'track-total-fact', 'track-err-msg', 'track-doc-nr', 'track-api-date', 'track-api-TTC2', 'track-api-msg'] as $title) {
             if(in_array($title, $numbers)) {
@@ -200,7 +202,7 @@ if(isset($_POST['plate']) && isset($_POST['mode']) && isset($_POST['from']) && i
         $txt .= '<div class="center-tile"><a href="data:text/plain;base64,'.base64_encode($totalCsv).'" download="statuts.csv"><div id="export-statuts" class="tile tight-tile">Exporter</div></a></div>';
     }
     else {
-        $txt = "Aucun résultat disponible";
+        $txt .= "<div>Aucun résultat disponible</div>";
     }
 }
 echo $txt;

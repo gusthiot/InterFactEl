@@ -73,8 +73,15 @@ $(document).on("click", "#statut-generate", function() {
     const mode = $('#statut-mode').find(":selected").val();
     $.post("controller/getStatuts.php", {plate: $('#plate').val(), mode: mode, from: from, to: to}, function (data) {
         $('#statuts-period').hide();
+        $('#statuts-div').hide();
         $('#display').html(data);
     });
+} );
+
+$(document).on("click", "#statut-back", function() {
+    $('#statuts-div').show();
+    $('#statuts-period').show();
+    $('#display').html("");
 } );
 
 $('#statut-close').on('click', function () {
