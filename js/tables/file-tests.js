@@ -9,7 +9,7 @@ export default class FileTests {
         this.arrayIds = {};
     }
 
-    internalCheck(filename, conTest, contents, ids, dimensions=[]) {
+    internalCheck(filename, conTest, contents, ids, dimension="") {
         let inIds = structuredClone(ids);
         let ok = true;
         let errors = {};
@@ -39,14 +39,20 @@ export default class FileTests {
                         let error = this.switchTest(columns, test, conTest[numRow], numRow, column, contents, ids);
                         if(error != "") {
                             let row = numRow;
-                            if(dimensions.length > 0) {
-                                row = Math.floor(numRow/dimensions[1]) + 1;
+                            if(dimension != "") {
+                                row = Math.ceil(numRow/dimension);
                             }
                             if(!errors["row-"+row]) {
                                 errors["row-"+row] = {};
                             }
-                            if(dimensions.length > 0) {
-                                let col = numRow % dimensions[1] - 1;
+                            if(dimension != "") {
+                                let col = numRow % dimension;
+                                if(col == 0) {
+                                    col = dimension - 1;
+                                }
+                                else {
+                                    col -= 1;
+                                }
                                 errors["row-"+row]["col-"+col] = this.messages[filename + test.msg] + "<br /> Erreur : '" + error + "'";
                             }
                             else {
@@ -112,7 +118,7 @@ export default class FileTests {
 
     checkNum(columns, test, line, contents, ids) {
         if(line[test.col] === "") {
-            return line[test.col];
+            return "vide";
         }
         let nb = Number(line[test.col]);
         if(Number.isNaN(nb)) {

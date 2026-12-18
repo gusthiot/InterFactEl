@@ -7,6 +7,7 @@ require_once("../assets/Facture.php");
 require_once("../assets/Label.php");
 require_once("../assets/Lock.php");
 require_once("../assets/ParamZip.php");
+require_once("../assets/ParamText.php");
 require_once("../assets/Logfile.php");
 require_once("../assets/Message.php");
 require_once("../assets/NewRates.php");
@@ -34,18 +35,7 @@ if(isset($_POST["bills"]) && isset($_POST['type']) && isset($_POST["plate"]) && 
     }
     $bills = $_POST["bills"];
 
-    if(TEST_MODE && (!IS_SUPER || DEV_MODE) && ($mode == "REAL" || $mode == "PRES")) {
-        $_SESSION['alert-danger'] = 'Seule la simulation est disponible';
-        header('Location: ../run.php?plateforme='.$plateforme.'&year='.$year.'&month='.$month.'&version='.$version.'&run='.$run);
-        exit;
-
-    }
-    if(!TEST_MODE && $mode == "SIMU") {
-        $_SESSION['alert-danger'] = 'Pas de simulation en production';
-        header('Location: ../run.php?plateforme='.$plateforme.'&year='.$year.'&month='.$month.'&version='.$version.'&run='.$run);
-        exit;
-    }
-    if(!in_array($mode, ["REAL", "PRES", "SIMU"])) {
+    if(!in_array($mode, ["REAL", "PRES"])) {
         $_SESSION['alert-danger'] = "C'est quoi ce mode...";
         header('Location: ../run.php?plateforme='.$plateforme.'&year='.$year.'&month='.$month.'&version='.$version.'&run='.$run);
         exit;
@@ -57,9 +47,11 @@ if(isset($_POST["bills"]) && isset($_POST['type']) && isset($_POST["plate"]) && 
     $dirPrevMonth = DATA.$plateforme."/".State::getPreviousYear($year, $month)."/".State::getPreviousMonth($year, $month);
 
     $warn = "";
+    $info = "";
     $error = "";
     $messages = new Message();
     $sap = new Sap($dir);
+    $paramtext = new ParamText();
     $oldStatus = $sap->status();
     $oldSapState = $sap->state();
     $oks = 0;
@@ -78,85 +70,76 @@ if(isset($_POST["bills"]) && isset($_POST['type']) && isset($_POST["plate"]) && 
             $archive = [];
             foreach($bills as $bill) {
                 $archive[$bill] = [$sap_cont[$bill][0], $sap_cont[$bill][1], $sap_cont[$bill][2]];
-                $resArray = send(Facture::load($dir."/Factures_JSON/facture_".$bill.".json"), $dir, $mode);
-                if(empty($resArray[1] && !empty($resArray[0]))) {
-                    $res = json_decode($resArray[0]);
-                    if($res && property_exists($res, "E_RESULT") && property_exists($res->E_RESULT, "item") && property_exists($res->E_RESULT->item, "IS_ERROR")) {
-                        $infos = Info::load($dir);
-                        if(!empty($infos)) {
-                            if(!empty($res->E_RESULT->item->IS_ERROR)) {
-                                if(property_exists($res->E_RESULT->item, "LOG") && property_exists($res->E_RESULT->item->LOG, "item") && property_exists($res->E_RESULT->item->LOG->item, "MESSAGE")) {
-                                    if($type == "send-bills") {
-                                        $sap_cont[$bill][3] = "ERROR";
-                                        $sap_cont[$bill][4] = "-";
-                                        $sap_cont[$bill][5] = $res->E_RESULT->item->LOG->item->MESSAGE;
+                $result = send(Facture::load($dir."/Factures_JSON/facture_".$bill.".json"), $dir, $mode);
+                if(!empty($result["status"])) {
+                    $infos = Info::load($dir);
+                    if(!empty($infos)) {
+                        if($result["status"] == "SUCCESS") {
+                            if(empty($infos["Sent"][2])) {
+                                $infos["Sent"][2] = date('Y-m-d H:i:s');
+                                $infos["Sent"][3] = USER;
+                                Info::save($dir, $infos);
+                                Tarifs::finalize($dirTarifs);
+                            }
+                            if(file_exists($dirPrevMonth) && !Lock::exists($dirPrevMonth, 'month')) {
+                                foreach(globReverse($dirPrevMonth) as $dirPrevVersion) {
+                                    if(Lock::exists($dirPrevVersion, 'version')) {
+                                        $sep = strrpos($dirPrevVersion, "/");
+                                        Lock::save($dirPrevMonth, 'month', substr($dirPrevVersion, $sep+1));
+                                        break;
                                     }
-                                    $archive[$bill][3] = "ERROR";
-                                    $archive[$bill][4] = "-";
-                                    $archive[$bill][5] = $res->E_RESULT->item->LOG->item->MESSAGE;
                                 }
-                                else {
-                                    $warn .= $bill.": no error message ? <br />";
+                            }
+                            if(!empty($result["salesOrder"])) {
+                                //$info .= " order : ".$result["salesOrder"]. "<br />";
+                                if($mode == "REAL") {
+                                    $sent = "Envoyé en facturation";
                                 }
-                                $kos++;
+                                elseif($mode == "PRES") {
+                                    $sent = "Envoyé en pré-saisie";
+                                }
+                                $sap_cont[$bill][3] = "SENT";
+                                $sap_cont[$bill][4] = $result["salesOrder"];
+                                $sap_cont[$bill][5] = $sent;
+                                $archive[$bill][3] = "SENT";
+                                $archive[$bill][4] = $result["salesOrder"];
+                                $archive[$bill][5] = $sent;
+                                $oks++;
                             }
                             else {
-                                if(empty($infos["Sent"][2])) {
-                                    $infos["Sent"][2] = date('Y-m-d H:i:s');
-                                    $infos["Sent"][3] = USER;
-
-                                    Info::save($dir, $infos);
-
-                                    Tarifs::finalize($dirTarifs);
-                                }
-                                if(file_exists($dirPrevMonth) && !Lock::exists($dirPrevMonth, 'month')) {
-                                    foreach(globReverse($dirPrevMonth) as $dirPrevVersion) {
-                                        if(Lock::exists($dirPrevVersion, 'version')) {
-                                            $sep = strrpos($dirPrevVersion, "/");
-                                            Lock::save($dirPrevMonth, 'month', substr($dirPrevVersion, $sep+1));
-                                            break;
-                                        }
-                                    }
-                                }
-                                if(property_exists($res->E_RESULT->item, "DOC_NUMBER")) {
-                                    if($mode == "REAL") {
-                                        $sent = "Envoyé en facturation";
-                                    }
-                                    elseif($mode == "PRES") {
-                                        $sent = "Envoyé en pré-saisie";
-                                    }
-                                    else {
-                                        $sent = "Envoyé en simulation";
-                                    }
-                                    $sap_cont[$bill][3] = "SENT";
-                                    $sap_cont[$bill][4] = $res->E_RESULT->item->DOC_NUMBER;
-                                    $sap_cont[$bill][5] = $sent;
-                                    $archive[$bill][3] = "SENT";
-                                    $archive[$bill][4] = $res->E_RESULT->item->DOC_NUMBER;
-                                    $archive[$bill][5] = $sent;
-                                    $oks++;
-                                }
-                                else {
-                                    $warn .= $bill.": no doc_number ? <br />";
-                                    $kos++;
-                                }
+                                $warn .= $bill.": no salesOrder ? <br />";
+                                $kos++;
                             }
                         }
                         else {
-                            $warn .= $bill.": info vide ? <br />";
+                            if(!empty($result["errorMessage"])) {
+                                //$info .= " error : ".$result["errorMessage"]. "<br />";
+                                if($type == "send-bills") {
+                                    $sap_cont[$bill][3] = "ERROR";
+                                    $sap_cont[$bill][4] = "-";
+                                    $sap_cont[$bill][5] = $result["errorMessage"];
+                                }
+                                $archive[$bill][3] = "ERROR";
+                                $archive[$bill][4] = "-";
+                                $archive[$bill][5] = $result["errorMessage"];
+                            }
+                            else {
+                                $warn .= $bill.": no salesOrderErrors ? <br />";
+                            }
                             $kos++;
                         }
                     }
                     else {
-                        $redo[] = $bill;
+                        $warn .= $bill.": info vide ? <br />";
+                        $kos++;
                     }
                 }
                 else {
-                    if(empty($resArray[0])) {
-                        $warn .= "result empty, retry <br />";
+                    if(!empty($result["errorMessage"])) {
+                        $warn .= $result["errorMessage"] . ", retry <br />";
                     }
-                    if(empty(!$resArray[1])) {
-                        $warn .= "error ".$resArray[1].", retry <br />";
+                    else {
+                        $warn .= "result empty, retry <br />";
                     }
                     $redo[] = $bill;
                 }
@@ -185,8 +168,8 @@ if(isset($_POST["bills"]) && isset($_POST['type']) && isset($_POST["plate"]) && 
                     $histo .= count($redo)." factures potentiellement non envoyées. Problème de connexion au serveur SAP.".PHP_EOL;
                 }
             }
-            $sap->save($dir, $sap_cont);
-            $sap->generateArchive($dir, USER, $archive);
+            $sap->save($paramtext, $dir, $sap_cont);
+            $sap->generateArchive($paramtext, $dir, USER, $archive);
         }
     }
     catch(Exception $e) {
@@ -228,6 +211,9 @@ if(isset($_POST["bills"]) && isset($_POST['type']) && isset($_POST["plate"]) && 
     if(!empty($error)) {
         $_SESSION['alert-danger'] = $error;
     }
+    if(!empty($info)) {
+        $_SESSION['alert-info'] = $info;
+    }
     if($oks > 0) {
         if($oks > 1) {
             $_SESSION['alert-success'] = $messages->getMessage('msg6')."<br/>".$oks." factures envoyées avec succès";
@@ -255,41 +241,118 @@ else {
  *
  * @param string $data bill data
  * @param string $dir directory where to find attachments
- * @param string $mode REAL/PRES/SIMU, if SAP generates bills or not
- * @return array SAP answer, or error
+ * @param string $mode REAL/PRES, if SAP generates bills or not
+ * @return array [status, order, error]
  */
 function send(string $data, string $dir, string $mode): array
 {
     $decoded = json_decode($data, true);
-    $decoded["execmode"] = $mode;
-    if(!DEV_MODE) {
-        foreach($decoded["attachment"] as $i=>$attachment) {
-            $filename = $decoded["attachment"][$i]["filename"];
-            if($filename == "grille.pdf") {
-                $data = file_get_contents($dir."/OUT/".$filename);
-            }
-            else {
-                $data = file_get_contents($dir."/Annexes_PDF/".$filename);
-            }
-            $data64 = base64_encode($data);
-            $decoded["attachment"][$i]["filecontent"] = $data64;
+    if($mode == "REAL") {
+        if($decoded["SalesOrderType"] == "ZPLT") {
+            $decoded["HeaderBillingBlockReason"] = "";
+        }
+        else {
+            $decoded["SDDocumentReason"] = "900";
+        }
+    }
+    else {
+        if($decoded["SalesOrderType"] == "ZPLT") {
+            $decoded["HeaderBillingBlockReason"] = "Z1";
+        }
+        else {
+            $decoded["SDDocumentReason"] = "Z1";
         }
     }
 
-    $encoded = json_encode($decoded);
+    $post = [];
+    $pos = 0;
+
+    foreach($decoded["files"] as $filename) {
+        if($filename == "grille.pdf") {
+            $post["attachments[".$pos."]"] = makeFile($dir . '/OUT/' . $filename);
+        }
+        else {
+            if(ENV_MODE != "DEV") {
+                $post["attachments[".$pos."]"] = makeFile($dir . '/Annexes_PDF/' . $filename);
+            }
+        }
+        $pos++;
+    }
+
+    unset($decoded["files"]);
+    $post["salesOrder"] = json_encode($decoded);
+
+    $return = ["status" => "", "salesOrder" => "", "errorMessage" => ""];
+
     $curl = curl_init();
+    $headers = ["X-API-KEY: " . NEXUS_KEY];
+    curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
     curl_setopt($curl, CURLOPT_POST, 1);
-    curl_setopt($curl, CURLOPT_POSTFIELDS, $encoded);
-
-    curl_setopt($curl, CURLOPT_HTTPAUTH, CURLAUTH_BASIC);
-    curl_setopt($curl, CURLOPT_USERPWD, SAP_USER.":".SAP_PWD);
-
-    curl_setopt($curl, CURLOPT_URL, SAP_URL);
+    curl_setopt($curl, CURLOPT_POSTFIELDS, $post);
+    curl_setopt($curl, CURLOPT_URL, NEXUS_URL);
     curl_setopt($curl, CURLOPT_RETURNTRANSFER, 1);
 
-    $result = curl_exec($curl);
+    $res = curl_exec($curl);
 
+    $error = curl_error($curl);
     curl_close($curl);
 
-    return [$result, curl_error($curl)];
+    if(empty($error)) {
+        $result = json_decode($res, true);
+        if(!is_null($result)) {
+            $return["status"] = $result["status"];
+            if($result["status"] == "SUCCESS") {
+                $return["salesOrder"] = $result["salesOrder"];
+            }
+            elseif($result["status"] == "PARTIAL SUCCESS") {
+                if(array_key_exists("attachments", $result)) {
+                    $return["errorMessage"] = "Attachments error : ";
+                    foreach($result["attachments"] as $attachment) {
+                        if($attachment["status"] != "CREATED") {
+                            $return["errorMessage"] .= json_encode($attachment);
+                        }
+                    }
+                }
+                else {
+                    $return["errorMessage"] = "No error message for PARTIAL SUCCESS ?";
+                }
+            }
+            else {
+                if(array_key_exists("salesOrderErrors", $result)) {
+                    if(array_key_exists("message", $result["salesOrderErrors"])) {
+                        $return["errorMessage"] = "JSON error : " . $result["salesOrderErrors"]["message"];
+                    }
+                    else {
+                        if(array_key_exists("error", $result["salesOrderErrors"]) && array_key_exists("message", $result["salesOrderErrors"]["error"])) {
+                            $return["errorMessage"] = "Internal error : " . $result["salesOrderErrors"]["error"]["message"]["value"];
+                        }
+                        else {
+                            $return["errorMessage"] = "No error message ?";
+                        }
+                    }
+                }
+                else {
+                    $return["errorMessage"] = "No error message for " . $result["status"] . " ?";
+                }
+            }
+        }
+        else {
+            $return["errorMessage"] = $res;
+        }
+    }
+    else {
+        $return["errorMessage"] = $error;
+    }
+    return $return;
+}
+
+/**
+ * Creates a good curl file attachment
+ *
+ * @param string $path file path
+ * @return CURLFile
+ */
+function makeFile(string $path): CURLFile
+{
+    return new CURLFile($path, mime_content_type($path) ?: 'application/pdf', basename($path));
 }

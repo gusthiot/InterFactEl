@@ -150,6 +150,7 @@ $.get("controller/getParametresJson.php", function(data){
         table.contents["plateforme"][0][2] = plateforme;
         table.contents["plateforme"][7][2] = "NON";
         table.displayFiles();
+        $('#tables-cancel').removeClass('desactived-tile');
     });
 
     $(document).on("button-load", "#tables-desktop", function() {
@@ -259,7 +260,7 @@ $.get("controller/getParametresJson.php", function(data){
         }
         let paramfact = [];
         for(let line of table.contents["paramfact"]) {
-            paramfact.push([line[0], line[2], line[3]]);
+            paramfact.push([line[0], line[2]]);
         }
         return table.getEncFiles({categprix: categprix, plateforme: plateContent, paramfact: paramfact});
     }

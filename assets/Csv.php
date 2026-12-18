@@ -73,7 +73,7 @@ class Csv
     {
         if(($open = fopen($file, $mode)) !== false) {
             foreach($array as $row) {
-                self::formatLine($row);
+                $row = self::formatLine($row);
                 $row = str_replace('"', '', $row);
                 if(!fputcsv($open, $row,';')) {
                     break;

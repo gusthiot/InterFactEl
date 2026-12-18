@@ -37,7 +37,7 @@ if(file_exists($dir)) {
     }
 }
 if($first) {
-    $tbTarifs = firstNewTarifs($plateforme);
+    $tbTarifs = firstNewTarifs($dir);
     if(count($tbTarifs) > 0) {
         $dateTarifs = $tbTarifs[0]."/".$tbTarifs[1];
     }
@@ -50,13 +50,12 @@ $m0 = "";
 /**
  * Gets tarifs for a first new facturation, for a given plateforme
  *
- * @param string $plateforme
+ * @param string $plateforme main directory
  * @return array
  */
-function firstNewTarifs(string $plateforme): array
+function firstNewTarifs(string $dir): array
 {
     $res = [];
-    $dir = DATA.$plateforme;
     foreach(globReverse($dir) as $dirYear) {
         foreach(globReverse($dirYear) as $dirMonth) {
             if(file_exists($dirMonth."/".ParamZip::NAME)){
@@ -108,7 +107,7 @@ include("includes/lock.inc");
                     <p><a href="logout.php">Logout</a></p>
                 </div>
             </div>
-            <div class="title <?php if(TEST_MODE) echo TEST_MODE; ?>">
+            <div class="title <?php if(ENV_MODE != "PROD") echo strtolower(ENV_MODE); ?>">
                 <h1 class="text-center p-1"><?= $name ?></h1>
             </div>
 
@@ -137,7 +136,7 @@ include("includes/lock.inc");
                                     if(!empty($state->getLast())) {
                                         echo uploader("Facturation Pro Forma : ".$state->getNextMonth()."/".$state->getNextYear(), "PROFORMA", $des);
                                     }
-                                    if(IS_SUPER && TEST_MODE) {
+                                    if(IS_SUPER && ENV_MODE != "PROD") {
                                         ?>
                                         <div><button type="button" id="destroy" <?= $disabled ?> class="btn but-red lockable">Réinitialisation des tests : tout supprimer</button>
                                         </div>
@@ -152,7 +151,7 @@ include("includes/lock.inc");
                                         echo uploader("Facturation Pro Forma : ".$dateTarifs, "FIRST-PF", $des);
                                     }
                                 }
-                                if(IS_SUPER && TEST_MODE) {
+                                if(IS_SUPER && ENV_MODE != "PROD") {
                                     $choices = [];
                                     if($first) {
                                         $title = "Charger une période";
@@ -168,7 +167,7 @@ include("includes/lock.inc");
                                             $choices[$year.$month] = [$year, $month];
                                         }
                                     }?>
-                                    <div><button type="button" id="init-period" '.$disabled.' data-choices="<?php echo htmlentities(json_encode($choices),ENT_QUOTES); ?>" class="btn but-red lockable"><?= $title ?></button>
+                                    <div><button type="button" id="init-period" <?= $disabled ?> data-choices="<?php echo htmlentities(json_encode($choices),ENT_QUOTES); ?>" class="btn but-red lockable"><?= $title ?></button>
                                     </div>
                                     <div id="first"></div>
                                     <div id="last">
@@ -200,9 +199,15 @@ include("includes/lock.inc");
                                 }
                             ?>
                         </div>
+                        <div class="but-col">
+                            <div id="statut-open" class="tile tight-tile">Statuts factures</div>
+                        </div>
                     </div>
                     <div id="historique-div" class="center-tile">
                         <div id="close-historique" class="tile tight-tile">Fermer l'historique</div>
+                    </div>
+                    <div id="statuts-div" class="center-tile">
+                        <div id="statut-close" class="tile tight-tile">Fermer les statuts</div>
                     </div>
                 </div>
 
@@ -219,6 +224,7 @@ include("includes/lock.inc");
                     echo'<div class="text-center">'.$dlTxt.'</div>';
                 }
                 ?>
+                <div id="statuts-period"></div>
                 <div id="display"></div>
             </form>
 
@@ -312,7 +318,7 @@ include("includes/lock.inc");
             </div>
         </div>
         <?php include("includes/footer.inc");?>
-        <script src="js/facturation.js"></script>
+        <script src="js/facturation.js" type="module"></script>
 
 	</body>
 </html>

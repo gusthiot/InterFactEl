@@ -214,9 +214,14 @@ input[type="file"] {
   background-color: var(--noir);
 }
 
-.test2 {
+.qual {
   color: white;
   background-color: var(--groseille);
+}
+
+.dev {
+  color: white;
+  background-color: var(--canard);
 }
 
 .tile {
@@ -455,6 +460,16 @@ input[type="file"] {
   max-width: 80%;
 }
 
+table.clients-sap .clickable:hover {
+  cursor: pointer;
+  font-weight: bold;
+}
+
+#client-modal-body {
+  text-align: left;
+  margin-left: 20px;
+}
+
 /** facturation **/
 
 #display {
@@ -479,7 +494,7 @@ input[type="file"] {
 
 #buttons {
   text-align: left;
-  width: 1000px;
+  width: 1200px;
   margin: auto;
   padding: 10px;
   display: flex;
@@ -541,6 +556,17 @@ input[type="file"] {
   justify-content: center;
 }
 
+#statuts-period {
+  margin: 10px;
+  text-align: center;
+}
+
+table.statuts td:nth-child(9) { min-width: 120px; }
+
+table.statuts th {
+  cursor: pointer;
+}
+
 /** run **/
 
 #prefa-content {
@@ -557,7 +583,7 @@ table.modifs td:nth-child(5), table.modifs td:nth-child(8), table.modifs td:nth-
 
 table.infos td:nth-child(1), table.infos td:nth-child(3) { text-align: left; }
 
-table.modifs thead tr th, table.journal thead tr th, table.client thead tr th, table.factures thead tr th, table.report-table thead tr th {
+table.modifs thead tr th, table.journal thead tr th, table.client thead tr th, table.factures thead tr th, table.report-table thead tr th, table.status thead tr th {
   background-color: white;
   position: sticky;
   z-index: 100;
@@ -779,6 +805,7 @@ table.dates-tarifs .tr-clickable:hover {
 
 .dim0 {
   text-align: left;
+  min-width: 200px;
 }
 
 #table-tableur thead tr th {

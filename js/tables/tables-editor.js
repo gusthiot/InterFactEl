@@ -33,7 +33,7 @@ export default class TablesEditor {
                     }
                 }
             }
-            $( "#tableur-table").trigger("saved", [newContent, this.filename, [lines.length, cells.length]]);
+            $( "#tableur-table").trigger("saved", [newContent, this.filename, cells.length]);
         });
 
         $(document).on("input", ".input-filter", () => {
