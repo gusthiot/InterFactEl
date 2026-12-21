@@ -240,7 +240,7 @@ asort($orders);
                                     </button>
                             </div>
                             <div class="modal-body">
-                                <table id="lock-table"">
+                                <table id="lock-table" class="table">
                                     <tr><th>Plateforme</th><th>Mois de facturation</th><th>Version</th><th>Sélection</th></tr>
                                     <?php
                                         foreach($plateformes->getContent() as $line) {
