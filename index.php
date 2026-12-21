@@ -177,6 +177,7 @@ asort($orders);
                                 <?php
                                     echo tile("manage-files", "<p>Gestion des <br /> droits </p>", "edit");
                                     echo tile('manage-message" data-toggle="modal" data-target="#scroll-modal', "<p>Gestion du <br />bandeau défilant</p>", "message-square");
+                                    echo tile('manage-lock" data-toggle="modal" data-target="#lock-modal', "<p>Verrouiller <br />mois de facturation</p>", "lock");
                                 ?>
                             </div>
                         </div>
@@ -225,6 +226,61 @@ asort($orders);
                             <div class="modal-footer">
                                 <button type="button" class="btn btn-secondary" data-dismiss="modal">Fermer</button>
                                 <button type="button" class="btn btn-primary" id="modal-save">Enregistrer</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal fade" id="lock-modal" tabindex="-1" role="dialog" aria-labelledby="lock-modal-title" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered" id="lock-modal-dialog" role="document">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="lock-modal-title">Verrouiller mois de facturation</h5>
+                                    <button type="button" class="lock-close" data-dismiss="modal" aria-label="Close">
+                                        <span aria-hidden="true">&times;</span>
+                                    </button>
+                            </div>
+                            <div class="modal-body">
+                                <table id="lock-table"">
+                                    <tr><th>Plateforme</th><th>Mois de facturation</th><th>Version</th><th>Sélection</th></tr>
+                                    <?php
+                                        foreach($plateformes->getContent() as $line) {
+                                            $state = new State(DATA.$line[0]);
+                                            echo "<tr><td>".$line[1]."</td>";
+                                            if(!empty($state->getLast())) {
+                                                $month = $state->getLastMonth();
+                                                $year = $state->getLastYear();
+                                                $version = $state->getLastVersion();
+                                                echo '</td><td>'.$month.' '.$year;
+                                                $dirMonth = DATA.$line[0]."/".$year."/".$month;
+                                                $lockable = "";
+                                                if(Lock::exists($dirMonth, 'month')) { ?>
+                                                    <svg class="icon" aria-hidden="true">
+                                                        <use xlink:href="#lock"></use>
+                                                    </svg>
+                                                <?php
+                                                    $lockable = 'disabled="disabled"';
+                                                }
+                                                echo "</td><td>".$version;
+                                                if(Lock::exists($dirMonth."/".$version, 'version')) { ?>
+                                                    <svg class="icon" aria-hidden="true">
+                                                        <use xlink:href="#lock"></use>
+                                                    </svg>
+                                                <?php }
+                                                else {
+                                                    $lockable = 'disabled="disabled"';
+                                                }
+                                                echo '</td><td><input data-month="'.$month.'" data-year="'.$year.'" data-version="'.$version.'" type="checkbox" '.$lockable.' id="cb-'.$line[0].'"></td></tr>';
+                                            }
+                                            else {
+                                                echo "<td>aucune</td><td></td><td></td></tr>";
+                                            }
+                                        }
+                                    ?>
+                                </table>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary lock-close" data-dismiss="modal">Fermer</button>
+                                <button type="button" class="btn btn-primary" id="lock-apply">Verrouiller</button>
                             </div>
                         </div>
                     </div>

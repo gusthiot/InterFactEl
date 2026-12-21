@@ -277,7 +277,7 @@ for(let tiles of ['.facturation', '.tarifs', '.reporting']) {
         if($(this).hasClass(origin)) {
             $.post("controller/changeOrder.php", {from: plateDrag, to: plateDrop}, function (data) {
                 if(data === "ok") {
-                    window.location.href = "controller/index.php";
+                    window.location.href = "index.php";
                 }
                 else {
                     $('#message').html(data);
@@ -348,4 +348,26 @@ $(document).on("click", ".client-modal-close", () => {
 $(document).on("click", "#client-modal-close", () => {
     $('#client-modal').removeClass("show");
     $('#client-modal').hide();
+});
+
+
+$(document).on("click", ".lock-close", () => {
+    $('#lock-modal').removeClass("show");
+    $('#lock-modal').hide();
+});
+
+$('#lock-apply').on('click', function () {
+    const inputs = $('#lock-table').find('input');
+    let postTab = [];
+    if(inputs.length > 0) {
+        for(let pos = 0; pos < inputs.length; pos++) {
+            if($(inputs[pos]).is(':checked')) {
+                const tab = $(inputs[pos]).attr('id').split("-");
+                postTab.push({plate: tab[1], year: $(inputs[pos]).data('year'), month: $(inputs[pos]).data('month'), version: $(inputs[pos]).data('version')});
+            }
+        }
+    }
+    $.post("controller/lockMonth.php", {postTab: postTab}, function() {
+        window.location.href = "index.php";
+    });
 });
