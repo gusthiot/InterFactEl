@@ -96,7 +96,7 @@ if(isset($_POST['plate']) && isset($_POST['mode']) && isset($_POST['from']) && i
         $curl = curl_init();
         $headers = ["X-API-KEY: " . NEXUS_KEY];
         curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
-        curl_setopt($curl, CURLOPT_URL, NEXUS_ORDERS . "?\$filter=" . rawurlencode($filter));
+        curl_setopt($curl, CURLOPT_URL, NEXUS_URL . "/sap/opu/odata4/sap/zapi_salesorderlist_o4/srvd_a2x/sap/zapi_salesorderlist/0001/ZA_SalesOrderList?\$filter=" . rawurlencode($filter));
         curl_setopt($curl, CURLOPT_RETURNTRANSFER, 1);
         $res = curl_exec($curl);
 

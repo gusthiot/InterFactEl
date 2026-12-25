@@ -14,7 +14,7 @@ $curl = curl_init();
 $headers = ["X-API-KEY: " . NEXUS_KEY];
 curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
 
-curl_setopt($curl, CURLOPT_URL, NEXUS_CUSTOMERS . "?\$filter=" . $filter);
+curl_setopt($curl, CURLOPT_URL, NEXUS_URL . "/sap/opu/odata4/sap/zapi_customer_o4/srvd_a2x/sap/zapi_customer/0001/ZA_Customer?\$filter=" . $filter);
 curl_setopt($curl, CURLOPT_RETURNTRANSFER, 1);
 $res = curl_exec($curl);
 $error = curl_error($curl);

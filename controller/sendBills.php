@@ -289,7 +289,7 @@ function send(string $data, string $dir, string $mode): array
     curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
     curl_setopt($curl, CURLOPT_POST, 1);
     curl_setopt($curl, CURLOPT_POSTFIELDS, $post);
-    curl_setopt($curl, CURLOPT_URL, NEXUS_URL);
+    curl_setopt($curl, CURLOPT_URL, NEXUS_URL . '/salesorderfacade/sales-orders' );
     curl_setopt($curl, CURLOPT_RETURNTRANSFER, 1);
 
     $res = curl_exec($curl);
